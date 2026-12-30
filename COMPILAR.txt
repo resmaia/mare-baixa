@@ -1,0 +1,10 @@
+Maré Baixa - Sunset Edition 0.9.1 — compilação no Windows x64
+Instale Rust stable MSVC, Visual Studio Build Tools com C++ e Windows SDK, Node.js e WebView2.
+Extraia o ZIP portátil da versão 0.9.1 em outra pasta.
+Copie distrib inteira para src-tauri/distrib e copie yt-dlp.exe para
+src-tauri/binaries/yt-dlp-x86_64-pc-windows-msvc.exe (crie a pasta binaries).
+Na raiz do projeto rode npm ci e depois npx tauri build.
+O executável de instalação fica em src-tauri/target/release/bundle/nsis.
+Para recompilar o gravador, execute antes de npx tauri build no PowerShell
+$csc='C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe'; & $csc /nologo /platform:x64 /r:System.Web.Extensions.dll /r:src-tauri/distrib/ScreenRecorderLib.dll /out:src-tauri/distrib/Capture.exe Capture.cs
+

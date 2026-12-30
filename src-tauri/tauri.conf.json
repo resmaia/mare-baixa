@@ -1,0 +1,63 @@
+{
+  "productName": "Maré Baixa - Sunset Edition",
+  "mainBinaryName": "MareBaixa",
+  "version": "0.9.1",
+  "identifier": "br.app.mare.video",
+  "build": {
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Maré Baixa - Sunset Edition",
+        "width": 1024,
+        "height": 780,
+        "minWidth": 800,
+        "minHeight": 640
+      }
+    ],
+    "security": {
+      "capabilities": [
+        {
+          "identifier": "main",
+          "windows": [
+            "main"
+          ],
+          "permissions": [
+            "core:event:default"
+          ]
+        }
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "externalBin": [
+      "binaries/yt-dlp"
+    ],
+    "icon": [
+      "icons/icon.ico"
+    ],
+    "resources": [
+      "distrib/"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "silent": true,
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "languages": [
+          "PortugueseBR"
+        ],
+        "compression": "zlib",
+        "installMode": "currentUser"
+      }
+    }
+  }
+}
+

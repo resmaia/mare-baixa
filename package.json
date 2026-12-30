@@ -1,0 +1,1 @@
+{"name":"mare","private":true,"scripts":{"build":"vite build"},"dependencies":{"@tauri-apps/api":"^2.13.0","@tauri-apps/cli":"^2.13.1","react":"^19.3.1","react-dom":"^19.3.1","vite":"^8.4.5"}}
