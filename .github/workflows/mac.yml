@@ -1,18 +1,33 @@
-name: Testar interface do Maré Baixa no Mac
+name: Maré Baixa macOS
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  interface:
+  mac:
     runs-on: macos-15
-    timeout-minutes: 10
+    timeout-minutes: 25
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '15.0'
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Preparar gravador e ferramentas
+        run: bash mac.sh prepare
       - run: npm ci
-      - run: node links.test.mjs
-      - run: node batch.test.mjs
-      - run: npm run build
+      - run: node links.test.mjs && node batch.test.mjs
+      - run: npx --no-install tauri build --bundles app
+      - name: Verificar e empacotar
+        run: bash mac.sh package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mare-Baixa-macOS-arm64
+          path: |
+            *.dmg
+            *.sha256
+          if-no-files-found: error
+          retention-days: 7

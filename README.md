@@ -1,7 +1,7 @@
 # Maré Baixa - Sunset Edition
 
-Versão 0.9.1 para Windows x64. Consulte [COMPILAR.txt](COMPILAR.txt) para preparar as dependências externas e compilar o aplicativo.
+Windows x64 e versão experimental para Mac com Apple Silicon e macOS 15+. Consulte COMPILAR.txt para Windows.
 
-## Testes no macOS
+## Mac
 
-O fluxo manual em GitHub Actions instala as dependências, testa links e lotes e compila a interface com Vite. A integração nativa com o macOS e o instalador DMG ainda estão em desenvolvimento.
+Em Actions, execute manualmente Maré Baixa macOS na branch main. O artefato contém um DMG com assinatura local, sem notarização da Apple, e seu SHA-256. O macOS pode bloquear a abertura. A gravação exige autorização em Privacidade e Segurança.

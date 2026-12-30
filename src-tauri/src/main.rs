@@ -1,7 +1,9 @@
-#![windows_subsystem = "windows"]
+#![cfg_attr(windows, windows_subsystem = "windows")]
+mod platform;
+use platform::*;
 use std::{
     io::{BufRead, BufReader},
-    os::windows::process::CommandExt,
+
     path::PathBuf,
     process::{Command, Stdio},
 };
@@ -20,7 +22,7 @@ async fn choose() -> Option<PathBuf> {
 #[tauri::command]
 fn open(path: PathBuf) {
     if path.is_dir() && path.is_absolute() {
-        let _ = Command::new("explorer.exe").arg(path).spawn();
+        let _ = Command::new(OPEN).arg(path).spawn();
     }
 }
 fn valid(link: &str) -> bool {
@@ -65,11 +67,11 @@ async fn download(
  if !valid(&link)||!path.is_dir()||!path.is_absolute(){return Err("Confira o link e a pasta de destino.".to_string())}
  let vimeo=url::Url::parse(&link).unwrap().host_str().unwrap().ends_with("vimeo.com");
  let tiktok=url::Url::parse(&link).unwrap().host_str().unwrap().ends_with("tiktok.com");
- let mut c=Command::new(std::env::current_exe().unwrap().with_file_name("yt-dlp.exe"));
+ let mut c=Command::new(engine());
 
- let tools=std::env::current_exe().unwrap().with_file_name("distrib");
- if !["ffmpeg.exe","ffprobe.exe","node.exe"].iter().all(|file|tools.join(file).is_file()){return Err("Extraia o pacote completo ou reinstale o Maré Baixa.".to_string())}
- c.creation_flags(0x08000000).args(["--ignore-config","--ffmpeg-location"]).arg(&tools).args(["--no-js-runtimes","--js-runtimes",&format!("node:{}",tools.join("node.exe").display()),"--encoding","utf-8","--windows-filenames","--no-overwrites","--newline","--progress","--progress-delta","0.5","--no-simulate","--print","before_dl:T:%(title)s","--print","after_move:F:%(filepath)s","--progress-template","download:P:%(progress._percent_str)s | %(progress._speed_str)s | ETA %(progress._eta_str)s","--color","never","-P"]).arg(&path).args(["-o","%(title).110s [%(id)s].%(ext)s",if list && !tiktok{"--yes-playlist"}else{"--no-playlist"}]);
+ let tools=tools_dir();
+ if ![binary("ffmpeg"),binary("ffprobe"),binary("node")].iter().all(|file|tools.join(file).is_file()){return Err("Extraia o pacote completo ou reinstale o Maré Baixa.".to_string())}
+ c.background().args(["--ignore-config","--ffmpeg-location"]).arg(&tools).args(["--no-js-runtimes","--js-runtimes",&format!("node:{}",tools.join(binary("node")).display()),"--encoding","utf-8","--windows-filenames","--no-overwrites","--newline","--progress","--progress-delta","0.5","--no-simulate","--print","before_dl:T:%(title)s","--print","after_move:F:%(filepath)s","--progress-template","download:P:%(progress._percent_str)s | %(progress._speed_str)s | ETA %(progress._eta_str)s","--color","never","-P"]).arg(&path).args(["-o","%(title).110s [%(id)s].%(ext)s",if list && !tiktok{"--yes-playlist"}else{"--no-playlist"}]);
  let batch=batch.unwrap_or(false);
  if batch {c.args(["--retries","0","--extractor-retries","0","--fragment-retries","0","--abort-on-error","--abort-on-unavailable-fragments","--concurrent-fragments","1","--sleep-requests","1","--trim-filenames","150"]);}
  if tiktok {c.args(["--playlist-end","1"]);}
@@ -81,10 +83,10 @@ async fn download(
  "MP3"|"WAV"=>{c.args(["-x","--audio-format",&format.to_lowercase(),"--audio-quality","0"]);},
  _=>return Err("Formato inválido".into())}
  if url::Url::parse(&link).unwrap().host_str()==Some("www.instagram.com") {
- c=Command::new(tools.join("node.exe"));
- c.creation_flags(0x08000000).arg(tools.join("instagram.mjs")).arg(&link).arg(&path).arg(&format).arg(height.to_string());
+ c=Command::new(tools.join(binary("node")));
+ c.background().arg(tools.join("instagram.mjs")).arg(&link).arg(&path).arg(&format).arg(height.to_string());
  }else if vimeo {
-   let info=Command::new(tools.join("node.exe")).creation_flags(0x08000000)
+   let info=Command::new(tools.join(binary("node"))).background()
     .arg(tools.join("vimeo.mjs")).arg(&link).arg(height.to_string()).output().map_err(|e|e.to_string())?;
    if let Ok(meta)=serde_json::from_slice::<serde_json::Value>(&info.stdout){
     match meta["issue"].as_str(){
@@ -115,13 +117,12 @@ async fn download(
 
 #[tauri::command]
 async fn update_engine() -> Result<String, String> {
+    if cfg!(target_os="macos"){return Ok("O motor é atualizado junto com o aplicativo.".into())}
     tauri::async_runtime::spawn_blocking(|| {
         let result = Command::new(
-            std::env::current_exe()
-                .unwrap()
-                .with_file_name("yt-dlp.exe"),
+            engine(),
         )
-        .creation_flags(0x08000000)
+        .background()
         .args(["--ignore-config", "-U"])
         .output()
         .map_err(|e| e.to_string())?;
@@ -170,7 +171,7 @@ fn open_vimeo(link: String) -> Result<(), String> {
         target.push('/');
         target.push_str(&key);
     }
-    Command::new("explorer.exe")
+    Command::new(OPEN)
         .arg(target)
         .spawn()
         .map(|_| ())
@@ -182,19 +183,17 @@ use std::sync::Mutex;
 static CAPTURE: Mutex<Option<ChildStdin>> = Mutex::new(None);
 fn helper() -> Command {
     let mut c = Command::new(
-        std::env::current_exe()
-            .unwrap()
-            .with_file_name("distrib")
-            .join("Capture.exe"),
+        tools_dir()
+            .join(binary("Capture")),
     );
-    c.creation_flags(0x08000000);
+    c.background();
     c
 }
 #[tauri::command]
 async fn sources() -> Result<serde_json::Value, String> {
     tauri::async_runtime::spawn_blocking(||{
  let out=helper().arg("list").output().map_err(|e|e.to_string())?;
- serde_json::from_slice(&out.stdout).map_err(|_|"Não foi possível listar janelas. Confira o Visual C++ 2015–2022 x64 e o Media Foundation.".to_string())
+ serde_json::from_slice(&out.stdout).map_err(|_|SOURCE_ERROR.to_string())
  }).await.map_err(|e|e.to_string())?
 }
 #[tauri::command]
@@ -267,7 +266,7 @@ async fn record(
             Ok(name)
         } else {
             Err(format!(
-                "Falha na captura. Restaure a janela ou desative a aceleração. {}",
+                "Falha na captura. Confira a janela e as permissões de gravação. {}",
                 String::from_utf8_lossy(&res.stderr)
                     .chars()
                     .take(200)
@@ -278,25 +277,26 @@ async fn record(
     .await
     .map_err(|e| e.to_string())?
 }
+#[cfg(windows)]
 mod alerts;
 #[tauri::command]
 fn notify(title: String, body: String) -> bool {
-    alerts::show(&title, &body).unwrap_or(false)
+    platform::notify_user(&title,&body)
 }
 #[tauri::command]
 fn reveal(path: PathBuf) -> Result<(), String> {
     if !path.is_absolute() || !path.exists() {
         return Err("O arquivo foi movido ou excluído.".to_string());
     }
-    let mut explorer = Command::new("explorer.exe");
+    let mut explorer = Command::new(OPEN);
     if path.is_file() {
-        explorer.arg("/select,");
+        explorer.arg(REVEAL);
     }
     explorer
         .arg(path)
         .spawn()
         .map(|_| ())
-        .map_err(|_| "Não foi possível abrir o Explorador.".into())
+        .map_err(|_| "Não foi possível abrir a pasta.".into())
 }
 fn yt_error(text: &str) -> String {
     let t = text.to_lowercase();
@@ -359,11 +359,9 @@ async fn shorts_list(
             channel.replace("channel/", "ID-")
         ));
         let result = Command::new(
-            std::env::current_exe()
-                .unwrap()
-                .with_file_name("yt-dlp.exe"),
+            engine(),
         )
-        .creation_flags(0x08000000)
+        .background()
         .args([
             "--ignore-config",
             "--encoding",

@@ -1,3 +1,4 @@
+const macOS = /Macintosh/.test(navigator.userAgent)
 import {Mark,Hero,Icon,Empty} from './Visual.jsx'
 import {queued,runBatch,stops} from './batch.mjs'
 import {useNotices,Reveal} from './Notices.jsx'
@@ -15,7 +16,7 @@ function Capture({path,D,active,setActive,A,completed}){
  async function start(){
    T(0);M('');setActive('Starting')
    try{const title=await invoke('record',{source,path,fps,size,audio,gpu})
-    const job={id:crypto.randomUUID(),title,path,file:path.replace(/[\\/]$/,'')+'\\'+title,format:'MP4',status:'Gravação de tela',done:true}
+    const job={id:crypto.randomUUID(),title,path,file:path.replace(/[\\/]$/,'')+(macOS?'/':'\\')+title,format:'MP4',status:'Gravação de tela',done:true}
     A(old=>[job,...old].slice(0,100));completed(job,true);M('Salvo em '+job.file)
    }catch(e){M(String(e))}finally{setActive('')}
  }
@@ -25,7 +26,7 @@ function Capture({path,D,active,setActive,A,completed}){
  <section className="panel"><div className="row" style={{alignItems:'end'}}><label>Janela ou monitor<select disabled={!!active} value={source} onChange={e=>pick(e.target.value)}><option value="">Escolha o que gravar</option>{rows.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label><button disabled={!!active} onClick={refresh}>Atualizar lista</button></div>
  <div className="row options"><label>Resolução máxima<select disabled={!!active} value={size} onChange={e=>Size(+e.target.value)}>{[720,1080,2160].map(n=><option key={n} value={n}>{n}p</option>)}</select></label>
  <label>Quadros por segundo<select disabled={!!active} value={fps} onChange={e=>Fps(+e.target.value)}><option>30</option><option>60</option></select></label>
- <label><input type="checkbox" disabled={!!active} checked={gpu} onChange={e=>Gpu(e.target.checked)}/> Aceleração por hardware</label></div>
+ {!macOS&&<label><input type="checkbox" disabled={!!active} checked={gpu} onChange={e=>Gpu(e.target.checked)}/> Aceleração por hardware</label>}</div>
  <label><input type="checkbox" disabled={!!active} checked={audio} onChange={e=>Audio(e.target.checked)}/> Gravar áudio do sistema (inclui notificações, sem microfone)</label>
  <p><small>{source.startsWith('d:')?'Tudo o que aparecer no monitor será gravado.':'Não minimize a janela durante a gravação.'}</small></p>
  <div className="row dest"><Icon name="folder"/><span>Salvar em</span><b title={path}>{path}</b><button disabled={!!active} onClick={async()=>{const d=await invoke('choose');if(d){D(d);localStorage.path=d}}}>Alterar</button></div></section>
@@ -112,7 +113,7 @@ function App(){
  <dialog ref={clearDialog} aria-label="Limpar histórico"><h2>Limpar o histórico?</h2><p>Seus arquivos continuam salvos no computador.</p><div className="row"><span className="space"/><button onClick={()=>clearDialog.current.close()}>Cancelar</button><button onClick={()=>{A([]);clearDialog.current.close()}}>Limpar histórico</button></div></dialog>
  <dialog ref={prefs} aria-label="Configurações"><div className="row"><h2>Configurações</h2><span className="space"/><button aria-label="Fechar" onClick={()=>prefs.current.close()}>×</button></div>
  {settings}
- <div className="row engine"><div><b>Motor de download</b><small>Atualize o yt-dlp se um site parar de funcionar.</small></div><span className="space"/><button disabled={!!active||updating||jobs.some(j=>j.running||j.wait)} onClick={async()=>{U(true);N("");try{N(await invoke("update_engine"))}catch(e){N(String(e))}finally{U(false)}}}>{updating?"Atualizando…":"Atualizar"}</button></div>{notice&&<small role="status">{notice}</small>}</dialog></main>
+ <div className="row engine"><div><b>Motor de download</b><small>Atualize o yt-dlp se um site parar de funcionar.</small></div><span className="space"/><button disabled={!!active||updating||jobs.some(j=>j.running||j.wait)} onClick={async()=>{U(true);N("");try{N(await invoke("update_engine"))}catch(e){N(String(e))}finally{U(false)}}}>{updating?"Atualizando…":macOS?"Sobre atualizações":"Atualizar"}</button></div>{notice&&<small role="status">{notice}</small>}</dialog></main>
 }
 createRoot(document.getElementById('root')).render(<App/>)
 

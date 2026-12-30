@@ -8,7 +8,7 @@ import {mkdir, mkdtemp, rm, writeFile, stat, copyFile, constants} from 'node:fs/
 const tools=dirname(fileURLToPath(import.meta.url))
 const run=promisify(execFile)
 async function yt(args) {
- const {stdout}=await run(join(tools,'..','yt-dlp.exe'),['--ignore-config','--encoding','utf-8','--ffmpeg-location',tools,'--socket-timeout','20','--retries','2',...args],{windowsHide:true,maxBuffer:32*1024*1024})
+ const {stdout}=await run((process.platform==='darwin'?join(tools,'yt-dlp'):join(tools,'..','yt-dlp.exe')),['--ignore-config','--encoding','utf-8','--ffmpeg-location',tools,'--socket-timeout','20','--retries','2',...args],{windowsHide:true,maxBuffer:32*1024*1024})
  return stdout
 }
 export function plan(data,mode) {
@@ -30,7 +30,7 @@ async function photo(item,file) {
  const bytes=Buffer.from(await response.arrayBuffer())
  if(bytes.length<100)throw Error('Foto incompleta')
  if(bytes[0]===255 && bytes[1]===216)await writeFile(file,bytes)
- else {await writeFile(file+'.bin',bytes);await run(join(tools,'ffmpeg.exe'),['-loglevel','error','-i',file+'.bin','-frames:v','1','-q:v','2',file],{windowsHide:true})}
+ else {await writeFile(file+'.bin',bytes);await run(join(tools,process.platform==='darwin'?'ffmpeg':'ffmpeg.exe'),['-loglevel','error','-i',file+'.bin','-frames:v','1','-q:v','2',file],{windowsHide:true})}
 }
 async function video(item,mode,height,dir,file){
  const meta=join(dir,'meta.json')
